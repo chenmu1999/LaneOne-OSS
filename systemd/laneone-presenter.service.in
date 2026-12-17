@@ -1,0 +1,13 @@
+[Unit]
+Description=LaneOne X11/OpenGL Compressed Display Presenter
+After=graphical-session.target
+
+[Service]
+Type=simple
+Environment=DISPLAY=@LANEONE_DISPLAY@
+ExecStart=@LANEONE_PRESENTER_BIN@ --vsync 1
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,103 @@
+#version 460
+#extension GL_GOOGLE_include_directive : require
+#include "block.glsl"
+
+layout(std430, set = 0, binding = 1) writeonly buffer Output { uvec4 data[]; } result;
+const float weights[16] = float[16](0.0,4.0,9.0,13.0,17.0,21.0,26.0,30.0,
+                                     34.0,38.0,43.0,47.0,51.0,55.0,60.0,64.0);
+
+void principalEndpoints(vec3 mean, inout vec3 a, inout vec3 b) {
+    mat3 cov = mat3(0.0);
+    for (int i = 0; i < 16; ++i) {
+        vec3 v = pixels[i] - mean;
+        cov += outerProduct(v, v);
+    }
+    // Starting on the longest column also handles negatively correlated
+    // channels where a (1,1,1) seed can be perpendicular to the principal axis.
+    vec3 axis = sq(cov[0]) > sq(cov[1]) ? cov[0] : cov[1];
+    if (sq(cov[2]) > sq(axis)) axis = cov[2];
+    for (int i = 0; i < 3; ++i) axis = normalize(cov * axis);
+
+    float low = 1024.0, high = -1024.0;
+    for (int i = 0; i < 16; ++i) {
+        float t = dot(pixels[i] - mean, axis);
+        low = min(low, t);
+        high = max(high, t);
+    }
+    a = clamp(mean + low * axis, 0.0, 255.0);
+    b = clamp(mean + high * axis, 0.0, 255.0);
+}
+
+int nearestIndex(vec3 c, vec3 a, vec3 projection) {
+    float t = clamp(dot(c - a, projection), 0.0, 1.0);
+    int lower = min(14, int(t * 15.0));
+    return lower + int(t * 128.0 >= (weights[lower] + weights[lower + 1]));
+}
+
+void refine(inout vec3 a, inout vec3 b) {
+    vec3 proj = (b - a) / max(sq(b - a), 1e-8);
+    float aa = 0.0, ab = 0.0, bb = 0.0;
+    vec3 ca = vec3(0), cb = vec3(0);
+    for (int i = 0; i < 16; ++i) {
+        float v = weights[nearestIndex(pixels[i], a, proj)] * (1.0 / 64.0);
+        float u = 1.0 - v;
+        aa += u * u;
+        ab += u * v;
+        bb += v * v;
+        ca += u * pixels[i];
+        cb += v * pixels[i];
+    }
+    float det = aa * bb - ab * ab;
+    if (det > 1e-5) {
+        a = clamp((bb * ca - ab * cb) / det, 0.0, 255.0);
+        b = clamp((aa * cb - ab * ca) / det, 0.0, 255.0);
+    }
+}
+
+// The four components of an endpoint share one low bit. Alpha is ignored by
+// the opaque presenter, but prefer 255 over 254 when RGB errors are equal.
+uvec3 quantize(vec3 c) {
+    vec3 even = clamp(roundEven(c * 0.5) * 2.0, 0.0, 254.0);
+    vec3 odd = clamp(roundEven((c - 1.0) * 0.5) * 2.0 + 1.0, 1.0, 255.0);
+    return uvec3(sq(odd - c) <= sq(even - c) ? odd : even);
+}
+
+uvec4 packEndpoints(uvec3 first, uvec3 second) {
+    uvec3 x = first >> 1u, y = second >> 1u;
+    uvec4 bits = uvec4(0);
+    bits.x = 0x40u | (x.r << 7) | (y.r << 14) | (x.g << 21) | (y.g << 28);
+    bits.y = (y.g >> 4) | (x.b << 3) | (y.b << 10) |
+             (127u << 17) | (127u << 24) | ((first.r & 1u) << 31);
+    bits.z = second.r & 1u;
+    return bits;
+}
+
+void main() {
+    uint index;
+    vec3 a, b, mean;
+    if (!loadBlock(index, a, b, mean)) return;
+    if (all(equal(a, b))) {
+        uvec3 solid = quantize(a);
+        result.data[index] = packEndpoints(solid, solid);
+        return;
+    }
+    principalEndpoints(mean, a, b);
+    refine(a, b);
+    uvec3 qa = quantize(a), qb = quantize(b);
+    a = vec3(qa);
+    b = vec3(qb);
+    vec3 proj = (b - a) / max(sq(b - a), 1e-8);
+
+    // Texel zero is the fix-up anchor and has only three bits. Exchanging
+    // both endpoints and complementing the indices preserves the palette.
+    bool flip = nearestIndex(pixels[0], a, proj) >= 8;
+    uvec3 first = flip ? qb : qa, second = flip ? qa : qb;
+    uvec4 bits = packEndpoints(first, second);
+    for (int i = 0; i < 16; ++i) {
+        uint code = uint(nearestIndex(pixels[i], a, proj));
+        if (flip) code = 15u - code;
+        if (i < 8) bits.z |= code << (i == 0 ? 1 : 4 * i);
+        else bits.w |= code << (4 * (i - 8));
+    }
+    result.data[index] = bits;
+}

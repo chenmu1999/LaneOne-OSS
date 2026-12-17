@@ -1,0 +1,77 @@
+{
+  "version": 3,
+  "cmakeMinimumRequired": { "major": 3, "minor": 22, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "release",
+      "hidden": true,
+      "generator": "Unix Makefiles",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON"
+      }
+    },
+    {
+      "name": "host64",
+      "displayName": "64-bit presenter, encoder, layer and tools",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-64"
+    },
+    {
+      "name": "layer32",
+      "displayName": "i686 Vulkan layer and IPC tests",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-32",
+      "toolchainFile": "${sourceDir}/cmake/i686-linux.cmake",
+      "cacheVariables": {
+        "LANEONE_PRESENTER": "OFF",
+        "LANEONE_TOOLS": "OFF"
+      }
+    },
+    {
+      "name": "cpu",
+      "displayName": "CPU-only protocol, IPC, codec and image queue tests",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-cpu",
+      "cacheVariables": {
+        "LANEONE_PRESENTER": "OFF",
+        "LANEONE_ENCODER": "OFF",
+        "LANEONE_LAYER": "OFF",
+        "LANEONE_TOOLS": "OFF"
+      }
+    },
+    {
+      "name": "display",
+      "displayName": "Stage 1 presenter and synthetic frame source",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-display",
+      "cacheVariables": {
+        "LANEONE_ENCODER": "OFF",
+        "LANEONE_LAYER": "OFF"
+      }
+    },
+    {
+      "name": "integration",
+      "displayName": "Hardware GPU encoder tests",
+      "inherits": "release",
+      "binaryDir": "${sourceDir}/build-integration",
+      "cacheVariables": {
+        "LANEONE_GPU_TESTS": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    { "name": "host64", "configurePreset": "host64" },
+    { "name": "layer32", "configurePreset": "layer32" },
+    { "name": "cpu", "configurePreset": "cpu" },
+    { "name": "display", "configurePreset": "display" },
+    { "name": "integration", "configurePreset": "integration" }
+  ],
+  "testPresets": [
+    { "name": "host64", "configurePreset": "host64", "output": { "outputOnFailure": true } },
+    { "name": "layer32", "configurePreset": "layer32", "output": { "outputOnFailure": true } },
+    { "name": "cpu", "configurePreset": "cpu", "output": { "outputOnFailure": true } },
+    { "name": "display", "configurePreset": "display", "output": { "outputOnFailure": true } },
+    { "name": "integration", "configurePreset": "integration", "output": { "outputOnFailure": true } }
+  ]
+}
