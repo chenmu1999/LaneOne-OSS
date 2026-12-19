@@ -66,8 +66,8 @@ laneone-presenter (standalone 64-bit host daemon on Display GPU / Mesa OpenGL)
 ### Install (System-wide Implicit Layer + User Service)
 
 ```bash
-git clone https://github.com/chenmu1999/LaneOne.git
-cd LaneOne
+git clone https://github.com/chenmu1999/LaneOne-OSS.git
+cd LaneOne-OSS
 
 # 64-bit only
 ./scripts/install.sh

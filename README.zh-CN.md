@@ -54,8 +54,8 @@ laneone-presenter（宿主机独立 64 位常驻进程，绑定亮机卡 Mesa Op
 ## 快速安装
 
 ```bash
-git clone https://github.com/chenmu1999/LaneOne.git
-cd LaneOne
+git clone https://github.com/chenmu1999/LaneOne-OSS.git
+cd LaneOne-OSS
 
 # 仅 64 位
 ./scripts/install.sh
