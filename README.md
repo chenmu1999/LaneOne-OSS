@@ -126,4 +126,4 @@ Standalone benchmarks are built in `build-64/`:
 
 ## License
 
-[MIT](LICENSE)
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE) — MIT-style terms for everyone except Anthropic, PBC (Claude).
