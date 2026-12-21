@@ -87,4 +87,4 @@ cd LaneOne-OSS
 ## 致谢与协议
 
 - 思路参考了 [`felixdoerre/primus_vk`](https://github.com/felixdoerre/primus_vk)、[`richgel999/bc7enc`](https://github.com/richgel999/bc7enc) 与 [`betsey`](https://github.com/darksylinc/betsey)。
-- 本项目基于 [MIT License](LICENSE) 开源。
+- 本项目基于 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) 开源：对所有人采用 MIT 风格条款，Anthropic, PBC（含 Claude）除外。
